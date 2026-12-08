@@ -6,7 +6,7 @@ const pickupDate = ref('')
 const returnDate = ref('')
 const searched = ref(false)
 const activeCategory = ref('Сите')
-const favorites = ref(JSON.parse(localStorage.getItem('rentway-favorites') || '[]'))
+const sortOrder = ref('recommended')
 const categories = ['Сите', 'Економични', 'SUV', 'Луксузни']
 
 const cars = [
@@ -18,7 +18,12 @@ const cars = [
   { name: 'Peugeot 208', type: 'Градски', category: 'Економични', year: 2023, seats: 5, transmission: 'Мануелен', fuel: 'Бензин', price: 29, image: 'https://images.unsplash.com/photo-1609521263047-f8f205293f24?auto=format&fit=crop&w=900&q=85', badge: 'Одлична цена' },
 ]
 
-const filteredCars = computed(() => activeCategory.value === 'Сите' ? cars : cars.filter((car) => car.category === activeCategory.value))
+const filteredCars = computed(() => {
+  const categoryCars = activeCategory.value === 'Сите' ? cars : cars.filter((car) => car.category === activeCategory.value)
+  if (sortOrder.value === 'price-ascending') return [...categoryCars].sort((a, b) => a.price - b.price)
+  if (sortOrder.value === 'price-descending') return [...categoryCars].sort((a, b) => b.price - a.price)
+  return categoryCars
+})
 const dateToday = new Date().toISOString().slice(0, 10)
 
 function toggleFavorite(carName) {
@@ -73,6 +78,7 @@ function reserve(car) {
       <section id="cars" class="cars-section container">
         <div class="section-heading"><div><div class="eyebrow dark-eyebrow"><span></span> ИЗБЕРИ ГО СВОЕТО ВОЗИЛО</div><h2>Автомобили за <em>секое патување</em></h2><p>Од градски возења до викенд авантури — имаме автомобил за тебе.</p></div><a class="all-cars" href="#contact">Види ги сите автомобили <span>→</span></a></div>
         <div class="category-tabs" role="tablist" aria-label="Категорија на автомобил"><button v-for="category in categories" :key="category" :class="{ selected: activeCategory === category }" type="button" @click="activeCategory = category">{{ category }}</button></div>
+        <label class="sort-control">Подреди по <select v-model="sortOrder" aria-label="Подреди автомобили"><option value="recommended">Препорачани</option><option value="price-ascending">Цена: најниска прво</option><option value="price-descending">Цена: највисока прво</option></select></label>
         <div v-if="filteredCars.length" class="car-grid">
           <article v-for="car in filteredCars" :key="car.name" class="car-card">
             <div class="car-image"><img :src="car.image" :alt="car.name" loading="lazy"><span class="car-badge">{{ car.badge }}</span><button class="favorite" :class="{ 'is-favorite': favorites.includes(car.name) }" type="button" :aria-pressed="favorites.includes(car.name)" :aria-label="favorites.includes(car.name) ? `Отстрани ${car.name} од омилени` : `Додај ${car.name} во омилени`" @click="toggleFavorite(car.name)">{{ favorites.includes(car.name) ? '♥' : '♡' }}</button></div>
@@ -89,7 +95,8 @@ function reserve(car) {
 </template>
 
 <style>
-.favorite.is-favorite{color:#d94b59;background:#fff0f1}
+.sort-control{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:-53px 0 19px;font-size:10px;color:#78847c}.sort-control select{border:1px solid #e6ebe7;border-radius:6px;background:#fff;padding:8px 27px 8px 10px;color:#344239;font:600 10px 'DM Sans';cursor:pointer}.category-tabs{padding-right:180px}
+@media(max-width:560px){.sort-control{margin:0 0 16px;justify-content:flex-start}.category-tabs{padding-right:0}}
 </style>
 
 <style>
