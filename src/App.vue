@@ -6,6 +6,11 @@ const pickupDate = ref('')
 const returnDate = ref('')
 const searched = ref(false)
 const activeCategory = ref('Сите')
+const selectedCar = ref(null)
+const bookingName = ref('')
+const bookingPhone = ref('')
+const bookingPickup = ref('')
+const bookingReturn = ref('')
 const categories = ['Сите', 'Економични', 'SUV', 'Луксузни']
 
 const cars = [
@@ -18,6 +23,10 @@ const cars = [
 ]
 
 const filteredCars = computed(() => activeCategory.value === 'Сите' ? cars : cars.filter((car) => car.category === activeCategory.value))
+const bookingDays = computed(() => {
+  if (!bookingPickup.value || !bookingReturn.value) return 1
+  return Math.max(1, Math.ceil((new Date(`${bookingReturn.value}T00:00:00`) - new Date(`${bookingPickup.value}T00:00:00`)) / 86400000))
+})
 const dateToday = new Date().toISOString().slice(0, 10)
 
 function searchCars() {
@@ -26,8 +35,17 @@ function searchCars() {
 }
 
 function reserve(car) {
-  const message = encodeURIComponent(`Здраво, заинтересиран/а сум за изнајмување на ${car.name}.`)
-  window.location.href = `mailto:info@rentacar.mk?subject=Прашање за резервација&body=${message}`
+  selectedCar.value = car
+  bookingPickup.value = pickupDate.value || dateToday
+  const nextDay = new Date(`${bookingPickup.value}T00:00:00`)
+  nextDay.setDate(nextDay.getDate() + 1)
+  bookingReturn.value = returnDate.value || nextDay.toISOString().slice(0, 10)
+}
+
+function submitBooking() {
+  const total = selectedCar.value.price * bookingDays.value
+  const body = `Здраво, сакам да побарам резервација.\nАвтомобил: ${selectedCar.value.name}\nИме: ${bookingName.value}\nТелефон: ${bookingPhone.value}\nПреземање: ${bookingPickup.value}\nВраќање: ${bookingReturn.value}\nПроценета цена: €${total}`
+  window.location.href = `mailto:info@rentacar.mk?subject=${encodeURIComponent('Барање за резервација')}&body=${encodeURIComponent(body)}`
 }
 </script>
 
@@ -76,9 +94,28 @@ function reserve(car) {
 
       <section id="about" class="bottom-cta"><div class="container cta-inner"><div><span class="eyebrow"><span></span> ТВОЕТО СЛЕДНО ПАТУВАЊЕ</span><h2>Подготвен/а си за <em>тргнување?</em></h2><p>Избери автомобил и ние ќе се погрижиме за останатото.</p></div><a href="#cars">Најди автомобил <span>→</span></a></div></section>
     </main>
+    <div v-if="selectedCar" class="modal-backdrop" @click.self="selectedCar = null" @keydown.esc="selectedCar = null">
+      <section class="booking-modal" role="dialog" aria-modal="true" :aria-labelledby="'booking-title'">
+        <button class="modal-close" type="button" aria-label="Затвори" @click="selectedCar = null">×</button>
+        <span class="eyebrow dark-eyebrow"><span></span> БАРАЊЕ ЗА РЕЗЕРВАЦИЈА</span>
+        <h2 id="booking-title">{{ selectedCar.name }}</h2>
+        <p class="modal-subtitle">Пополнете ги податоците за да испратите барање. Резервацијата се потврдува по контакт.</p>
+        <form class="booking-form" @submit.prevent="submitBooking">
+          <label>Име и презиме<input v-model="bookingName" required autocomplete="name" placeholder="Вашето име"></label>
+          <label>Телефон<input v-model="bookingPhone" required type="tel" autocomplete="tel" placeholder="+389 7X XXX XXX"></label>
+          <div class="booking-dates"><label>Преземање<input v-model="bookingPickup" required type="date" :min="dateToday"></label><label>Враќање<input v-model="bookingReturn" required type="date" :min="bookingPickup || dateToday"></label></div>
+          <div class="booking-total"><span>{{ bookingDays }} {{ bookingDays === 1 ? 'ден' : 'дена' }} × €{{ selectedCar.price }} / ден</span><strong>€{{ selectedCar.price * bookingDays }}</strong></div>
+          <button class="search-button" type="submit">Испрати барање <span>→</span></button>
+        </form>
+      </section>
+    </div>
     <footer id="contact"><div class="container footer-inner"><a class="brand footer-brand" href="#home"><span class="brand-mark">R</span><span>rent<span class="brand-green">way</span><small>MOVE YOUR WAY</small></span></a><span>© 2025 RentWay. Сите права се задржани.</span><a href="mailto:info@rentacar.mk">info@rentacar.mk</a></div></footer>
   </div>
 </template>
+
+<style>
+.modal-backdrop{position:fixed;inset:0;z-index:10;background:#101b16b8;display:grid;place-items:center;padding:20px}.booking-modal{position:relative;width:min(500px,100%);background:#fff;border-radius:14px;padding:32px;box-shadow:0 24px 80px #0004}.modal-close{position:absolute;right:18px;top:14px;border:0;background:transparent;font-size:28px;color:#78847c;cursor:pointer}.booking-modal h2{font:800 25px Manrope,sans-serif;letter-spacing:-.8px;margin:13px 0 6px}.modal-subtitle{font-size:12px;line-height:1.6;color:#758178;margin:0 0 20px}.booking-form{display:grid;gap:14px}.booking-form label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#66736b}.booking-form input{width:100%;border:1px solid #e2e8e3;border-radius:6px;padding:11px;font:500 12px 'DM Sans';color:#26342b}.booking-dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}.booking-total{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid #edf0ed;font-size:11px;color:#647168}.booking-total strong{font:800 20px Manrope;color:#17211d}.booking-form>.search-button{width:100%}
+</style>
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
