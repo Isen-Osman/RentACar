@@ -6,6 +6,7 @@ const pickupDate = ref('')
 const returnDate = ref('')
 const searched = ref(false)
 const activeCategory = ref('Сите')
+const favorites = ref(JSON.parse(localStorage.getItem('rentway-favorites') || '[]'))
 const categories = ['Сите', 'Економични', 'SUV', 'Луксузни']
 
 const cars = [
@@ -19,6 +20,13 @@ const cars = [
 
 const filteredCars = computed(() => activeCategory.value === 'Сите' ? cars : cars.filter((car) => car.category === activeCategory.value))
 const dateToday = new Date().toISOString().slice(0, 10)
+
+function toggleFavorite(carName) {
+  favorites.value = favorites.value.includes(carName)
+    ? favorites.value.filter((name) => name !== carName)
+    : [...favorites.value, carName]
+  localStorage.setItem('rentway-favorites', JSON.stringify(favorites.value))
+}
 
 function searchCars() {
   searched.value = true
@@ -67,7 +75,7 @@ function reserve(car) {
         <div class="category-tabs" role="tablist" aria-label="Категорија на автомобил"><button v-for="category in categories" :key="category" :class="{ selected: activeCategory === category }" type="button" @click="activeCategory = category">{{ category }}</button></div>
         <div v-if="filteredCars.length" class="car-grid">
           <article v-for="car in filteredCars" :key="car.name" class="car-card">
-            <div class="car-image"><img :src="car.image" :alt="car.name" loading="lazy"><span class="car-badge">{{ car.badge }}</span><button class="favorite" type="button" :aria-label="`Означи ${car.name} како омилен`">♡</button></div>
+            <div class="car-image"><img :src="car.image" :alt="car.name" loading="lazy"><span class="car-badge">{{ car.badge }}</span><button class="favorite" :class="{ 'is-favorite': favorites.includes(car.name) }" type="button" :aria-pressed="favorites.includes(car.name)" :aria-label="favorites.includes(car.name) ? `Отстрани ${car.name} од омилени` : `Додај ${car.name} во омилени`" @click="toggleFavorite(car.name)">{{ favorites.includes(car.name) ? '♥' : '♡' }}</button></div>
             <div class="car-info"><div class="car-title"><div><span>{{ car.type }} · {{ car.year }}</span><h3>{{ car.name }}</h3></div><div class="car-rating">★ <b>4.9</b></div></div><div class="car-specs"><span>♙ {{ car.seats }} седишта</span><span>⚙ {{ car.transmission }}</span><span>⛽ {{ car.fuel }}</span></div><div class="car-bottom"><div class="price"><strong>€{{ car.price }}</strong><span> / ден</span></div><button class="book-button" type="button" @click="reserve(car)">Резервирај <span>↗</span></button></div></div>
           </article>
         </div>
@@ -79,6 +87,10 @@ function reserve(car) {
     <footer id="contact"><div class="container footer-inner"><a class="brand footer-brand" href="#home"><span class="brand-mark">R</span><span>rent<span class="brand-green">way</span><small>MOVE YOUR WAY</small></span></a><span>© 2025 RentWay. Сите права се задржани.</span><a href="mailto:info@rentacar.mk">info@rentacar.mk</a></div></footer>
   </div>
 </template>
+
+<style>
+.favorite.is-favorite{color:#d94b59;background:#fff0f1}
+</style>
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
