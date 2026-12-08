@@ -39,8 +39,17 @@ function searchCars() {
 }
 
 function reserve(car) {
-  const message = encodeURIComponent(`Здраво, заинтересиран/а сум за изнајмување на ${car.name}.`)
-  window.location.href = `mailto:info@rentacar.mk?subject=Прашање за резервација&body=${message}`
+  selectedCar.value = car
+  bookingPickup.value = pickupDate.value || dateToday
+  const nextDay = new Date(`${bookingPickup.value}T00:00:00`)
+  nextDay.setDate(nextDay.getDate() + 1)
+  bookingReturn.value = returnDate.value || nextDay.toISOString().slice(0, 10)
+}
+
+function submitBooking() {
+  const total = selectedCar.value.price * bookingDays.value
+  const body = `Здраво, сакам да побарам резервација.\nАвтомобил: ${selectedCar.value.name}\nИме: ${bookingName.value}\nТелефон: ${bookingPhone.value}\nПреземање: ${bookingPickup.value}\nВраќање: ${bookingReturn.value}\nПроценета цена: €${total}`
+  window.location.href = `mailto:info@rentacar.mk?subject=${encodeURIComponent('Барање за резервација')}&body=${encodeURIComponent(body)}`
 }
 </script>
 
@@ -90,6 +99,21 @@ function reserve(car) {
 
       <section id="about" class="bottom-cta"><div class="container cta-inner"><div><span class="eyebrow"><span></span> ТВОЕТО СЛЕДНО ПАТУВАЊЕ</span><h2>Подготвен/а си за <em>тргнување?</em></h2><p>Избери автомобил и ние ќе се погрижиме за останатото.</p></div><a href="#cars">Најди автомобил <span>→</span></a></div></section>
     </main>
+    <div v-if="selectedCar" class="modal-backdrop" @click.self="selectedCar = null" @keydown.esc="selectedCar = null">
+      <section class="booking-modal" role="dialog" aria-modal="true" :aria-labelledby="'booking-title'">
+        <button class="modal-close" type="button" aria-label="Затвори" @click="selectedCar = null">×</button>
+        <span class="eyebrow dark-eyebrow"><span></span> БАРАЊЕ ЗА РЕЗЕРВАЦИЈА</span>
+        <h2 id="booking-title">{{ selectedCar.name }}</h2>
+        <p class="modal-subtitle">Пополнете ги податоците за да испратите барање. Резервацијата се потврдува по контакт.</p>
+        <form class="booking-form" @submit.prevent="submitBooking">
+          <label>Име и презиме<input v-model="bookingName" required autocomplete="name" placeholder="Вашето име"></label>
+          <label>Телефон<input v-model="bookingPhone" required type="tel" autocomplete="tel" placeholder="+389 7X XXX XXX"></label>
+          <div class="booking-dates"><label>Преземање<input v-model="bookingPickup" required type="date" :min="dateToday"></label><label>Враќање<input v-model="bookingReturn" required type="date" :min="bookingPickup || dateToday"></label></div>
+          <div class="booking-total"><span>{{ bookingDays }} {{ bookingDays === 1 ? 'ден' : 'дена' }} × €{{ selectedCar.price }} / ден</span><strong>€{{ selectedCar.price * bookingDays }}</strong></div>
+          <button class="search-button" type="submit">Испрати барање <span>→</span></button>
+        </form>
+      </section>
+    </div>
     <footer id="contact"><div class="container footer-inner"><a class="brand footer-brand" href="#home"><span class="brand-mark">R</span><span>rent<span class="brand-green">way</span><small>MOVE YOUR WAY</small></span></a><span>© 2025 RentWay. Сите права се задржани.</span><a href="mailto:info@rentacar.mk">info@rentacar.mk</a></div></footer>
   </div>
 </template>
