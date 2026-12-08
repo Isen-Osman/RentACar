@@ -26,6 +26,13 @@ const filteredCars = computed(() => {
 })
 const dateToday = new Date().toISOString().slice(0, 10)
 
+function toggleFavorite(carName) {
+  favorites.value = favorites.value.includes(carName)
+    ? favorites.value.filter((name) => name !== carName)
+    : [...favorites.value, carName]
+  localStorage.setItem('rentway-favorites', JSON.stringify(favorites.value))
+}
+
 function searchCars() {
   searched.value = true
   document.querySelector('#cars')?.scrollIntoView({ behavior: 'smooth' })
@@ -74,7 +81,7 @@ function reserve(car) {
         <label class="sort-control">Подреди по <select v-model="sortOrder" aria-label="Подреди автомобили"><option value="recommended">Препорачани</option><option value="price-ascending">Цена: најниска прво</option><option value="price-descending">Цена: највисока прво</option></select></label>
         <div v-if="filteredCars.length" class="car-grid">
           <article v-for="car in filteredCars" :key="car.name" class="car-card">
-            <div class="car-image"><img :src="car.image" :alt="car.name" loading="lazy"><span class="car-badge">{{ car.badge }}</span><button class="favorite" type="button" :aria-label="`Означи ${car.name} како омилен`">♡</button></div>
+            <div class="car-image"><img :src="car.image" :alt="car.name" loading="lazy"><span class="car-badge">{{ car.badge }}</span><button class="favorite" :class="{ 'is-favorite': favorites.includes(car.name) }" type="button" :aria-pressed="favorites.includes(car.name)" :aria-label="favorites.includes(car.name) ? `Отстрани ${car.name} од омилени` : `Додај ${car.name} во омилени`" @click="toggleFavorite(car.name)">{{ favorites.includes(car.name) ? '♥' : '♡' }}</button></div>
             <div class="car-info"><div class="car-title"><div><span>{{ car.type }} · {{ car.year }}</span><h3>{{ car.name }}</h3></div><div class="car-rating">★ <b>4.9</b></div></div><div class="car-specs"><span>♙ {{ car.seats }} седишта</span><span>⚙ {{ car.transmission }}</span><span>⛽ {{ car.fuel }}</span></div><div class="car-bottom"><div class="price"><strong>€{{ car.price }}</strong><span> / ден</span></div><button class="book-button" type="button" @click="reserve(car)">Резервирај <span>↗</span></button></div></div>
           </article>
         </div>
