@@ -6,11 +6,7 @@ const pickupDate = ref('')
 const returnDate = ref('')
 const searched = ref(false)
 const activeCategory = ref('Сите')
-const selectedCar = ref(null)
-const bookingName = ref('')
-const bookingPhone = ref('')
-const bookingPickup = ref('')
-const bookingReturn = ref('')
+const sortOrder = ref('recommended')
 const categories = ['Сите', 'Економични', 'SUV', 'Луксузни']
 
 const cars = [
@@ -22,12 +18,20 @@ const cars = [
   { name: 'Peugeot 208', type: 'Градски', category: 'Економични', year: 2023, seats: 5, transmission: 'Мануелен', fuel: 'Бензин', price: 29, image: 'https://images.unsplash.com/photo-1609521263047-f8f205293f24?auto=format&fit=crop&w=900&q=85', badge: 'Одлична цена' },
 ]
 
-const filteredCars = computed(() => activeCategory.value === 'Сите' ? cars : cars.filter((car) => car.category === activeCategory.value))
-const bookingDays = computed(() => {
-  if (!bookingPickup.value || !bookingReturn.value) return 1
-  return Math.max(1, Math.ceil((new Date(`${bookingReturn.value}T00:00:00`) - new Date(`${bookingPickup.value}T00:00:00`)) / 86400000))
+const filteredCars = computed(() => {
+  const categoryCars = activeCategory.value === 'Сите' ? cars : cars.filter((car) => car.category === activeCategory.value)
+  if (sortOrder.value === 'price-ascending') return [...categoryCars].sort((a, b) => a.price - b.price)
+  if (sortOrder.value === 'price-descending') return [...categoryCars].sort((a, b) => b.price - a.price)
+  return categoryCars
 })
 const dateToday = new Date().toISOString().slice(0, 10)
+
+function toggleFavorite(carName) {
+  favorites.value = favorites.value.includes(carName)
+    ? favorites.value.filter((name) => name !== carName)
+    : [...favorites.value, carName]
+  localStorage.setItem('rentway-favorites', JSON.stringify(favorites.value))
+}
 
 function searchCars() {
   searched.value = true
@@ -83,9 +87,10 @@ function submitBooking() {
       <section id="cars" class="cars-section container">
         <div class="section-heading"><div><div class="eyebrow dark-eyebrow"><span></span> ИЗБЕРИ ГО СВОЕТО ВОЗИЛО</div><h2>Автомобили за <em>секое патување</em></h2><p>Од градски возења до викенд авантури — имаме автомобил за тебе.</p></div><a class="all-cars" href="#contact">Види ги сите автомобили <span>→</span></a></div>
         <div class="category-tabs" role="tablist" aria-label="Категорија на автомобил"><button v-for="category in categories" :key="category" :class="{ selected: activeCategory === category }" type="button" @click="activeCategory = category">{{ category }}</button></div>
+        <label class="sort-control">Подреди по <select v-model="sortOrder" aria-label="Подреди автомобили"><option value="recommended">Препорачани</option><option value="price-ascending">Цена: најниска прво</option><option value="price-descending">Цена: највисока прво</option></select></label>
         <div v-if="filteredCars.length" class="car-grid">
           <article v-for="car in filteredCars" :key="car.name" class="car-card">
-            <div class="car-image"><img :src="car.image" :alt="car.name" loading="lazy"><span class="car-badge">{{ car.badge }}</span><button class="favorite" type="button" :aria-label="`Означи ${car.name} како омилен`">♡</button></div>
+            <div class="car-image"><img :src="car.image" :alt="car.name" loading="lazy"><span class="car-badge">{{ car.badge }}</span><button class="favorite" :class="{ 'is-favorite': favorites.includes(car.name) }" type="button" :aria-pressed="favorites.includes(car.name)" :aria-label="favorites.includes(car.name) ? `Отстрани ${car.name} од омилени` : `Додај ${car.name} во омилени`" @click="toggleFavorite(car.name)">{{ favorites.includes(car.name) ? '♥' : '♡' }}</button></div>
             <div class="car-info"><div class="car-title"><div><span>{{ car.type }} · {{ car.year }}</span><h3>{{ car.name }}</h3></div><div class="car-rating">★ <b>4.9</b></div></div><div class="car-specs"><span>♙ {{ car.seats }} седишта</span><span>⚙ {{ car.transmission }}</span><span>⛽ {{ car.fuel }}</span></div><div class="car-bottom"><div class="price"><strong>€{{ car.price }}</strong><span> / ден</span></div><button class="book-button" type="button" @click="reserve(car)">Резервирај <span>↗</span></button></div></div>
           </article>
         </div>
@@ -114,7 +119,8 @@ function submitBooking() {
 </template>
 
 <style>
-.modal-backdrop{position:fixed;inset:0;z-index:10;background:#101b16b8;display:grid;place-items:center;padding:20px}.booking-modal{position:relative;width:min(500px,100%);background:#fff;border-radius:14px;padding:32px;box-shadow:0 24px 80px #0004}.modal-close{position:absolute;right:18px;top:14px;border:0;background:transparent;font-size:28px;color:#78847c;cursor:pointer}.booking-modal h2{font:800 25px Manrope,sans-serif;letter-spacing:-.8px;margin:13px 0 6px}.modal-subtitle{font-size:12px;line-height:1.6;color:#758178;margin:0 0 20px}.booking-form{display:grid;gap:14px}.booking-form label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#66736b}.booking-form input{width:100%;border:1px solid #e2e8e3;border-radius:6px;padding:11px;font:500 12px 'DM Sans';color:#26342b}.booking-dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}.booking-total{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid #edf0ed;font-size:11px;color:#647168}.booking-total strong{font:800 20px Manrope;color:#17211d}.booking-form>.search-button{width:100%}
+.sort-control{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:-53px 0 19px;font-size:10px;color:#78847c}.sort-control select{border:1px solid #e6ebe7;border-radius:6px;background:#fff;padding:8px 27px 8px 10px;color:#344239;font:600 10px 'DM Sans';cursor:pointer}.category-tabs{padding-right:180px}
+@media(max-width:560px){.sort-control{margin:0 0 16px;justify-content:flex-start}.category-tabs{padding-right:0}}
 </style>
 
 <style>
